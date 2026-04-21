@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatGPT → Claude Migration Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f5f2;
+    --surface: #ffffff;
+    --surface2: #f0ede8;
+    --border: #e4dfd8;
+    --accent: #c2601a;
+    --accent2: #2d5fa8;
+    --text: #1a1814;
+    --muted: #7a7268;
+    --green: #1a7a4a;
+    --green-bg: #edf7f2;
+    --green-border: #b6e4cc;
+    --blue-bg: #eef3fb;
+    --blue-border: #b8cfee;
+    --orange-bg: #fdf2ea;
+    --orange-border: #f0cca8;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .hero {
+    background: linear-gradient(135deg, #fffcf9 0%, #fdf6ef 50%, #f7f2fb 100%);
+    padding: 64px 48px 48px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 380px; height: 380px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(45,95,168,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -50px; left: 8%;
+    width: 260px; height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(194,96,26,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    background: var(--orange-bg);
+    border: 1px solid var(--orange-border);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 13px;
+    border-radius: 20px;
+    margin-bottom: 22px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(34px, 5vw, 56px);
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  h1 span.from {
+    color: #b0a89e;
+    text-decoration: line-through;
+    text-decoration-color: #d0c8be;
+  }
+
+  h1 span.to { color: var(--accent); }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 500px;
+    line-height: 1.65;
+  }
+
+  .content {
+    padding: 40px 48px 64px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .methods {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 44px;
+  }
+
+  .method-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .method-card:hover {
+    border-color: var(--orange-border);
+    box-shadow: 0 2px 12px rgba(194,96,26,0.06);
+  }
+
+  .method-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 22px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .method-num {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .method-num.orange { background: var(--orange-bg); color: var(--accent);  border: 1px solid var(--orange-border); }
+  .method-num.blue   { background: var(--blue-bg);   color: var(--accent2); border: 1px solid var(--blue-border); }
+  .method-num.green  { background: var(--green-bg);  color: var(--green);   border: 1px solid var(--green-border); }
+
+  .method-title-wrap { flex: 1; }
+  .method-title { font-size: 15px; font-weight: 600; margin-bottom: 3px; color: var(--text); }
+  .method-desc  { font-size: 12px; color: var(--muted); }
+
+  .method-tag {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  .tag-easy  { background: var(--green-bg);  color: var(--green);   border: 1px solid var(--green-border); }
+  .tag-full  { background: var(--blue-bg);   color: var(--accent2); border: 1px solid var(--blue-border); }
+  .tag-power { background: var(--orange-bg); color: var(--accent);  border: 1px solid var(--orange-border); }
+
+  .chevron {
+    color: var(--muted);
+    font-size: 20px;
+    transition: transform 0.25s;
+    margin-left: 6px;
+    line-height: 1;
+  }
+
+  .method-card.open .chevron { transform: rotate(180deg); }
+
+  .method-body {
+    display: none;
+    padding: 0 22px 22px;
+    border-top: 1px solid var(--border);
+    background: #fdfdfc;
+  }
+
+  .method-card.open .method-body { display: block; }
+
+  .steps { display: flex; flex-direction: column; margin-top: 18px; }
+
+  .step { display: flex; gap: 14px; position: relative; }
+
+  .step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 14px; top: 30px; bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .step-dot {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600;
+    color: var(--muted);
+    flex-shrink: 0; z-index: 1;
+  }
+
+  .step-content { padding: 4px 0 22px; }
+  .step-title   { font-size: 13px; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+  .step-text    { font-size: 12px; color: var(--muted); line-height: 1.65; }
+
+  .code-pill {
+    display: inline-block;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin: 2px 2px;
+  }
+
+  .tip-box {
+    background: var(--blue-bg);
+    border: 1px solid var(--blue-border);
+    border-radius: 8px;
+    padding: 12px 15px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--accent2);
+    line-height: 1.55;
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 44px;
+  }
+
+  .compare-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .compare-card.claude-card { border-color: var(--orange-border); }
+
+  .compare-brand {
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+    color: var(--muted);
+  }
+
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-gpt    { background: #10a37f; }
+  .dot-claude { background: var(--accent); }
+
+  .feature-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .feature-row:last-child { border-bottom: none; }
+  .feature-name { color: var(--muted); }
+  .feature-val  { font-weight: 600; font-size: 11px; }
+  .val-yes      { color: var(--green); }
+  .val-no       { color: #c0392b; }
+  .val-partial  { color: var(--accent); }
+
+  .quick-ref {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 44px;
+  }
+
+  .ref-title { font-size: 13px; font-weight: 600; margin-bottom: 16px; color: var(--accent); }
+
+  .ref-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .ref-item { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+  .ref-from  { color: #b0a89e; text-decoration: line-through; min-width: 130px; }
+  .ref-arrow { color: var(--border); }
+  .ref-to    { color: var(--text); font-weight: 600; }
+
+  .action-btn {
+    display: inline-flex;
+    align-items: center; gap: 8px;
+    background: var(--accent); color: #fff;
+    font-size: 13px; font-weight: 600;
+    padding: 11px 22px;
+    border-radius: 8px;
+    text-decoration: none; border: none; cursor: pointer;
+    transition: opacity 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .action-btn:hover { opacity: 0.85; }
+
+  .action-btn.secondary {
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .action-btn.secondary:hover { background: var(--surface2); }
+
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 48px;
+    font-size: 11px; color: var(--muted);
+    text-align: center; letter-spacing: 0.04em;
+    background: var(--surface);
+  }
+
+  @media (max-width: 600px) {
+    .hero    { padding: 40px 22px 32px; }
+    .content { padding: 28px 22px 48px; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .ref-grid     { grid-template-columns: 1fr; }
+    .method-tag   { display: none; }
+    footer { padding: 20px 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="badge">Migration Guide</div>
+  <h1><span class="from">ChatGPT</span> → <span class="to">Claude</span></h1>
+  <p class="subtitle">Three ways to move your context, memory, and workflows — from a 2-minute copy-paste to a full data export.</p>
+</div>
+
+<div class="content">
+
+  <div class="section-label">Migration Methods</div>
+  <div class="methods">
+
+    <div class="method-card open" id="m1">
+      <div class="method-header" onclick="toggle('m1')">
+        <div class="method-num orange">1</div>
+        <div class="method-title-wrap">
+          <div class="method-title">Import Memory — Anthropic's Official Tool</div>
+          <div class="method-desc">Transfer preferences & context in under a minute</div>
+        </div>
+        <span class="method-tag tag-easy">Easiest</span>
+        <span class="chevron">⌄</span>
+      </div>
+      <div class="method-body">
+        <div class="steps">
+          <div class="step">
+            <div class="step-dot">1</div>
+            <div class="step-content">
+              <div class="step-title">Visit Claude's Import Memory page</div>
+              <div class="step-text">Go to <span class="code-pill">claude.com/import-memory</span> and copy the provided prompt.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-dot">2</div>
+            <div class="step-content">
+              <div class="step-title">Paste it into ChatGPT</div>
+              <div class="step-text">The prompt extracts your goals, preferences, projects, communication style, and other learned context in one go.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-dot">3</div>
+            <div class="step-content">
+              <div class="step-title">Paste the result into Claude's Memory settings</div>
+              <div class="step-text">Navigate to <span class="code-pill">claude.ai/settings/capabilities</span> → Memory → Import. Claude updates its memory instantly.</div>
+              <div class="tip-box">💡 Memory is available on <strong>Pro or Max plans</strong>. On the free plan, paste context directly into a Project instead.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="method-card" id="m2">
+      <div class="method-header" onclick="toggle('m2')">
+        <div class="method-num blue">2</div>
+        <div class="method-title-wrap">
+          <div class="method-title">Export Full Conversation History</div>
+          <div class="method-desc">Bring all your past chats into a Claude Project</div>
+        </div>
+        <span class="method-tag tag-full">Full History</span>
+        <span class="chevron">⌄</span>
+      </div>
+      <div class="method-body">
+        <div class="steps">
+          <div class="step">
+            <div class="step-dot">1</div>
+            <div class="step-content">
+              <div class="step-title">Export from ChatGPT</div>
+              <div class="step-text">Settings → Data Controls → Export Data. Wait 24–48 hours for an email with a ZIP containing your <span class="code-pill">conversations.json</span>.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-dot">2</div>
+            <div class="step-content">
+              <div class="step-title">Create a Claude Project</div>
+              <div class="step-text">In Claude, click <strong>Projects</strong> in the sidebar and create a new one — e.g. "ChatGPT History".</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-dot">3</div>
+            <div class="step-content">
+              <div class="step-title">Upload the conversations file</div>
+              <div class="step-text">Upload <span class="code-pill">conversations.json</span> (or individual markdown exports) to the Project's knowledge base. Claude can now reference your history.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="method-card" id="m3">
+      <div class="method-header" onclick="toggle('m3')">
+        <div class="method-num green">3</div>
+        <div class="method-title-wrap">
+          <div class="method-title">Migrate Custom GPTs → Claude Projects</div>
+          <div class="method-desc">Replicate your specialized AI assistants</div>
+        </div>
+        <span class="method-tag tag-power">Power Users</span>
+        <span class="chevron">⌄</span>
+      </div>
+      <div class="method-body">
+        <div class="steps">
+          <div class="step">
+            <div class="step-dot">1</div>
+            <div class="step-content">
+              <div class="step-title">Open each Custom GPT's Configure tab</div>
+              <div class="step-text">Copy the <strong>Instructions</strong> and note any uploaded <strong>Knowledge</strong> files.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-dot">2</div>
+            <div class="step-content">
+              <div class="step-title">Create a matching Claude Project</div>
+              <div class="step-text">Give it the same name and paste the instructions into <strong>Project Instructions</strong>. Upload knowledge files to the Project's knowledge base.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-dot">3</div>
+            <div class="step-content">
+              <div class="step-title">Set a writing style (optional)</div>
+              <div class="step-text">Use Claude's <strong>Styles</strong> feature to define a custom voice — upload sample documents and Claude learns your preferred tone.</div>
+              <div class="tip-box">💡 For developers: Anthropic offers an <strong>OpenAI SDK compatibility layer</strong> — just update the base URL and model name to switch APIs with minimal code changes.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="section-label">Terminology: ChatGPT → Claude</div>
+  <div class="quick-ref">
+    <div class="ref-title">What things are called</div>
+    <div class="ref-grid">
+      <div class="ref-item"><span class="ref-from">Custom GPT</span><span class="ref-arrow">→</span><span class="ref-to">Project</span></div>
+      <div class="ref-item"><span class="ref-from">Memory</span><span class="ref-arrow">→</span><span class="ref-to">Memory (Pro/Max)</span></div>
+      <div class="ref-item"><span class="ref-from">Custom Instructions</span><span class="ref-arrow">→</span><span class="ref-to">Project Instructions</span></div>
+      <div class="ref-item"><span class="ref-from">GPT-4o</span><span class="ref-arrow">→</span><span class="ref-to">Claude Sonnet</span></div>
+      <div class="ref-item"><span class="ref-from">GPT-4 Turbo</span><span class="ref-arrow">→</span><span class="ref-to">Claude Opus</span></div>
+      <div class="ref-item"><span class="ref-from">Code Interpreter</span><span class="ref-arrow">→</span><span class="ref-to">Analysis Tool</span></div>
+      <div class="ref-item"><span class="ref-from">Canvas</span><span class="ref-arrow">→</span><span class="ref-to">Artifacts</span></div>
+      <div class="ref-item"><span class="ref-from">DALL·E</span><span class="ref-arrow">→</span><span class="ref-to">Not built-in*</span></div>
+    </div>
+  </div>
+
+  <div class="section-label">Feature Comparison</div>
+  <div class="compare-grid">
+    <div class="compare-card">
+      <div class="compare-brand"><span class="brand-dot dot-gpt"></span>ChatGPT Team</div>
+      <div class="feature-row"><span class="feature-name">Per-user analytics</span><span class="feature-val val-yes">✓ Detailed</span></div>
+      <div class="feature-row"><span class="feature-name">Image generation</span><span class="feature-val val-yes">✓ DALL·E</span></div>
+      <div class="feature-row"><span class="feature-name">Memory (all plans)</span><span class="feature-val val-yes">✓ Yes</span></div>
+      <div class="feature-row"><span class="feature-name">Long document analysis</span><span class="feature-val val-partial">~ Good</span></div>
+      <div class="feature-row"><span class="feature-name">Coding quality</span><span class="feature-val val-partial">~ Very good</span></div>
+      <div class="feature-row"><span class="feature-name">Writing nuance</span><span class="feature-val val-partial">~ Good</span></div>
+    </div>
+    <div class="compare-card claude-card">
+      <div class="compare-brand"><span class="brand-dot dot-claude"></span>Claude Team</div>
+      <div class="feature-row"><span class="feature-name">Per-user analytics</span><span class="feature-val val-partial">~ Top 10 + CSV</span></div>
+      <div class="feature-row"><span class="feature-name">Image generation</span><span class="feature-val val-no">✗ Not built-in</span></div>
+      <div class="feature-row"><span class="feature-name">Memory (all plans)</span><span class="feature-val val-partial">~ Pro/Max only</span></div>
+      <div class="feature-row"><span class="feature-name">Long document analysis</span><span class="feature-val val-yes">✓ 200k context</span></div>
+      <div class="feature-row"><span class="feature-name">Coding quality</span><span class="feature-val val-yes">✓ Best-in-class</span></div>
+      <div class="feature-row"><span class="feature-name">Writing nuance</span><span class="feature-val val-yes">✓ Best-in-class</span></div>
+    </div>
+  </div>
+
+  <div class="section-label">Get Started</div>
+  <div class="actions">
+    <a href="https://claude.com/import-memory" target="_blank" class="action-btn">→ Import Memory Tool</a>
+    <a href="https://claude.ai" target="_blank" class="action-btn secondary">Open Claude</a>
+  </div>
+
+</div>
+
+<footer>Made with Claude · claude.ai</footer>
+
+<script>
+  function toggle(id) {
+    document.getElementById(id).classList.toggle('open');
+  }
+</script>
+
+</body>
+</html>
